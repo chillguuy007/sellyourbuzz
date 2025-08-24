@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SellYourBuzz | Buy & Sell Businesses</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0b1020;
+      color: #fff;
+    }
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 30px;
+      background: #111736;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    nav .logo {
+      font-size: 20px;
+      font-weight: bold;
+      color: #5b8cff;
+    }
+    nav a {
+      margin-left: 20px;
+      color: #fff;
+      text-decoration: none;
+    }
+    nav a:hover {
+      color: #5b8cff;
+    }
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      padding: 30px;
+    }
+    h1 {
+      font-size: 40px;
+      margin-bottom: 10px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 8px 16px;
+      background: #5b8cff;
+      border: none;
+      color: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      margin: 5px;
+    }
+    .btn:hover {
+      background: #426fd8;
+    }
+    .card {
+      background: #111736;
+      padding: 20px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    .card h3 {
+      margin: 0 0 10px;
+    }
+    form input, form textarea, form select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: none;
+    }
+    footer {
+      background: #111736;
+      text-align: center;
+      padding: 20px;
+      margin-top: 40px;
+      font-size: 14px;
+      color: #bbb;
+    }
+  </style>
+</head>
+<body>
+  <!-- NAVBAR -->
+  <nav>
+    <div class="logo">💼 SellYourBuzz</div>
+    <div>
+      <a href="#home">Home</a>
+      <a href="#listings">Browse</a>
+      <a href="#sell">Sell</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </nav>
+
+  <!-- HOME -->
+  <section id="home" class="container">
+    <h1>Buy & Sell Businesses 🏪</h1>
+    <p>List your business in minutes and connect with buyers easily.</p>
+    <a href="#sell" class="btn">Sell your Business</a>
+    <a href="#listings" class="btn">Browse Listings</a>
+  </section>
+
+  <!-- LISTINGS -->
+  <section id="listings" class="container">
+    <h2>Browse Businesses</h2>
+    <div id="businessList"></div>
+  </section>
+
+  <!-- SELL FORM -->
+  <section id="sell" class="container">
+    <h2 id="formTitle">List Your Business</h2>
+    <form id="businessForm">
+      <input type="hidden" id="editId" />
+      <input type="text" id="name" placeholder="Business Name" required />
+      <select id="category">
+        <option>Retail</option>
+        <option>Food & Beverage</option>
+        <option>Services</option>
+        <option>Online</option>
+        <option>Education</option>
+        <option>Manufacturing</option>
+      </select>
+      <input type="number" id="price" placeholder="Asking Price (₹)" required />
+      <input type="text" id="location" placeholder="Location" required />
+      <textarea id="description" placeholder="Description"></textarea>
+      <input type="text" id="contact" placeholder="Contact Info" required />
+      <button type="submit" class="btn">Publish</button>
+    </form>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact" class="container">
+    <h2>Contact Us</h2>
+    <p>Email: support@sellyourbizz.com</p>
+  </section>
+
+  <footer>
+    © 2025 SellYourBizz • All Rights Reserved
+  </footer>
+
+  <!-- JAVASCRIPT -->
+  <script>
+  const form = document.getElementById('businessForm');
+  const businessList = document.getElementById('businessList');
+  const formTitle = document.getElementById("formTitle");
+  const editId = document.getElementById("editId");
+
+  const API_URL = "http://localhost:5000/api/businesses";
+
+  // ---- Fetch businesses ----
+  async function fetchBusinesses() {
+    try {
+      const res = await fetch(API_URL);
+      const data = await res.json();
+      renderBusinesses(data);
+    } catch (err) {
+      console.error("Error fetching businesses:", err);
+    }
+  }
+
+  // ---- Render businesses ----
+  function renderBusinesses(businesses) {
+    businessList.innerHTML = "";
+    businesses.forEach((biz) => {
+      const card = document.createElement('div');
+      card.classList.add('card');
+      card.innerHTML = `
+        <h3>${biz.name}</h3>
+        <p>${biz.category} • ${biz.location}</p>
+        <p><strong>Price:</strong> ₹${biz.price}</p>
+        <p>${biz.description}</p>
+        <p><em>Contact: ${biz.contact}</em></p>
+        <button class="btn" onclick="editBusiness(${biz.id})">Edit</button>
+        <button class="btn" onclick="deleteBusiness(${biz.id})">Delete</button>
+      `;
+      businessList.appendChild(card);
+    });
+  }
+
+  // ---- Add or Update business ----
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const biz = {
+      name: document.getElementById('name').value,
+      category: document.getElementById('category').value,
+      price: document.getElementById('price').value,
+      location: document.getElementById('location').value,
+      description: document.getElementById('description').value,
+      contact: document.getElementById('contact').value
+    };
+
+    const id = editId.value;
+
+    try {
+      if (id) {
+        // Update business
+        await fetch(`${API_URL}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(biz)
+        });
+        formTitle.innerText = "List Your Business";
+        editId.value = "";
+      } else {
+        // Add new business
+        await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(biz)
+        });
+      }
+
+      fetchBusinesses();
+      form.reset();
+    } catch (err) {
+      console.error("Error:", err);
+    }
+  });
+
+  // ---- Edit business ----
+  async function editBusiness(id) {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+    const biz = data.find(b => b.id === id);
+
+    document.getElementById("name").value = biz.name;
+    document.getElementById("category").value = biz.category;
+    document.getElementById("price").value = biz.price;
+    document.getElementById("location").value = biz.location;
+    document.getElementById("description").value = biz.description;
+    document.getElementById("contact").value = biz.contact;
+    editId.value = id;
+    formTitle.innerText = "Edit Business";
+  }
+
+  // ---- Delete business ----
+  async function deleteBusiness(id) {
+    await fetch(`${API_URL}/${id}`, {
+      method: "DELETE"
+    });
+    fetchBusinesses();
+  }
+
+  // Load data on page start
+  fetchBusinesses();
+  </script>
+</body>
+</html>
